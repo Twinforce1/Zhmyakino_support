@@ -7,7 +7,8 @@
       "Bash(cd \"C:\\\\Users\\\\vazge\\\\Downloads\\\\ZhmyakV2\" && ls -la)",
       "Bash(git init *)",
       "Bash(git add *)",
-      "Bash(git -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -m 'docs: спецификация бота техподдержки Жмякино *)"
+      "Bash(git -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -m 'docs: спецификация бота техподдержки Жмякино *)",
+      "Bash(git -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -m 'docs: план реализации бота техподдержки Жмякино *)"
     ]
   }
 }
