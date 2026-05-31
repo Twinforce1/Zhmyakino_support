@@ -20,6 +20,7 @@ logging.basicConfig(level=logging.INFO)
 log = logging.getLogger("zhmyak-support")
 
 KNOWLEDGE_PATH = Path(__file__).parent / "knowledge.md"
+MAX_INPUT_CHARS = 4000
 
 ROLE_KB = ReplyKeyboardMarkup(
     keyboard=[[KeyboardButton(text="Я игрок"), KeyboardButton(text="Я бизнес"),
@@ -109,22 +110,43 @@ def build_dispatcher(cfg: Config, db: Database, claude, tickets: TicketService,
             await bot_instance.send_message(target, "Оператор закрыл обращение. Спасибо!")
             await m.reply("Реле закрыто.")
             return
+        if not m.text:
+            await bot_instance.send_message(
+                target, "👤 Оператор прислал вложение — откройте чат поддержки, чтобы посмотреть."
+            )
+            return
         await bot_instance.send_message(target, f"👤 Оператор: {m.text}")
+
+    @dp.message(F.chat.id == cfg.admin_chat_id, Command("close"))
+    async def admin_close_ticket(m: TgMessage):
+        parts = (m.text or "").split()
+        if len(parts) < 2 or not parts[1].lstrip("#").isdigit():
+            await m.reply("Использование: /close <номер тикета>")
+            return
+        ticket_id = int(parts[1].lstrip("#"))
+        ticket = tickets.get(ticket_id)
+        if ticket is None:
+            await m.reply(f"Тикет #{ticket_id} не найден.")
+            return
+        tickets.close(ticket_id)
+        await bot_instance.send_message(ticket.user_id, f"Ваш тикет #{ticket_id} закрыт. Спасибо!")
+        await m.reply(f"Тикет #{ticket_id} закрыт.")
 
     @dp.message(F.text)
     async def on_text(m: TgMessage):
         if m.chat.id == cfg.admin_chat_id:
             return
-        low = m.text.strip().lower()
+        text = m.text[:MAX_INPUT_CHARS]
+        low = text.strip().lower()
         if low in ROLE_MAP:
             db.upsert_user(m.from_user.id, m.from_user.username, role=ROLE_MAP[low])
             await m.answer("Принято! Задавайте вопрос.")
             return
 
         db.upsert_user(m.from_user.id, m.from_user.username, role=None)
-        db.add_message(m.from_user.id, "user", m.text)
+        db.add_message(m.from_user.id, "user", text)
 
-        faq_answer = match_faq(m.text)
+        faq_answer = match_faq(text)
         if faq_answer:
             db.add_message(m.from_user.id, "assistant", faq_answer)
             await m.answer(faq_answer, reply_markup=operator_kb())
@@ -139,7 +161,7 @@ def build_dispatcher(cfg: Config, db: Database, claude, tickets: TicketService,
 
         try:
             history = [(mm.role, mm.text) for mm in db.get_history(m.from_user.id, limit=8)][:-1]
-            result = claude.ask(m.text, history=history)
+            result = claude.ask(text, history=history)
         except Exception:
             log.exception("Claude error")
             await m.answer("Секунду… не получилось обработать. Позвать оператора?",
