@@ -1,0 +1,13 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(python -c \"import ast,glob; [ast.parse\\(open\\(f,encoding='utf-8'\\).read\\(\\)\\) for f in glob.glob\\('*.py'\\)]; print\\('OK parse'\\)\")",
+      "Bash(python build_all.py)",
+      "Bash(python -c ' *)",
+      "Bash(cd \"C:\\\\Users\\\\vazge\\\\Downloads\\\\ZhmyakV2\" && ls -la)",
+      "Bash(git init *)",
+      "Bash(git add *)",
+      "Bash(git -c user.name=Claude -c user.email=noreply@anthropic.com commit -q -m 'docs: спецификация бота техподдержки Жмякино *)"
+    ]
+  }
+}
