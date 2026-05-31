@@ -183,6 +183,14 @@ bot_instance: Bot | None = None
 
 def main():
     global bot_instance
+    import sys
+    for stream in (sys.stdout, sys.stderr):
+        try:
+            stream.reconfigure(encoding="utf-8")
+        except Exception:
+            pass
+    from dotenv import load_dotenv
+    load_dotenv(override=True)
     cfg = Config.from_env()
     db = Database(f"sqlite:///{cfg.db_path}")
 
